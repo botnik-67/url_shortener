@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Shortener</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+@import url('https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap');
+</style>
+</head>
+<body class="flex flex-col min-h-screen bg-slate-100">
+    <header class="bg-white border-b border-gray-200">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between text-xl">
+            <span class="text-xl text-red-500" style="font-family: 'Black Ops One', sans-serif;">URL Shortener</span>
+            <a href="https://web.telegram.org/k/#@URLShoterBot" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-800 transition" style="font-family: 'Black Ops One', sans-serif;">
+                Telegram Bot    
+            </a>
+        </div>
+    </header>
+    
+    <main class="flex-1 flex items-center justify-center px-4">
+    <div>
+        <div class="w-full max-w-md rounded-lg border border-gray-200 bg-white p-5 shadow-md text-center">
+            <h1 class="text-xl font-bold text-gray-800 mb-2">Форма для ссылки</h1>
+            <p class="text-sm text-gray-500 border-b pb-4 mb-4">Вам нужно вставить ссылку для её сокращения</p>
+            <div class="flex flex-col">
+                <input type="url" placeholder="https://example.com" id="urlInput" class="rounded-md border border-slate-300 bg-slate-50 px-3 py-2 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/30 hover:border-slate-400 placeholder:text-slate-400 transition">
+                <button id="shortenBtn" type="button" class="px-4 py-2 rounded-lg mt-3 bg-blue-600 text-white font-semibold text-sm cursor-pointer hover:bg-blue-700 active:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition">Сократить</button>
+            </div>
+
+             <p id="errorText" class="hidden mt-3 text-xs text-red-600"></p>
+
+             <div id="resultBox" class="hidden mt-4 pt-4 border-t border-gray-100 flex items-center justify-between gap-2 bg-slate-50 p-3 rounded-lg border">
+                <a id="shortUrlLink" href="#" target="_blank" rel="noopener noreferrer" class="text-sm font-medium text-blue-600 hover:underline truncate"></a>
+                <button id="copyBtn" type="button" class="shrink-0 px-3 py-1.5 rounded-md bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-medium cursor-pointer transition">
+                    Копировать
+                </button>
+             </div>
+        </div>
+    </div>
+    </main>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:8000';
+
+        const urlInput = document.getElementById('urlInput');
+        const shortenBtn = document.getElementById('shortenBtn');
+        const resultBox = document.getElementById('resultBox');
+        const shortUrlLink = document.getElementById('shortUrlLink');
+        const copyBtn = document.getElementById('copyBtn');
+        const errorText = document.getElementById('errorText');
+        
+        shortenBtn.addEventListener('click', async () => {
+            const longUrl = urlInput.value.trim();
+
+            errorText.classList.add('hidden');
+            resultBox.classList.add('hidden');
+
+            if (!longUrl) {
+                errorText.textContent = 'Пожалуйста вставьте ссылку';
+                errorText.classList.remove('hidden');
+                return;
+            }
+
+            shortenBtn.disabled = true;
+            shortenBtn.textContent = 'Сокращаем...';
+
+            try {
+                const response = await fetch(`${API_URL}/urls`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ original_url: longUrl})
+                });
+                if(!response.ok) {
+                    throw new Error('Ошибка сервера: ' + response.status);
+                }
+
+                const data = await response.json();
+                const shortUrl = `${API_URL}/${data.short_code}`;
+
+                shortUrlLink.href = shortUrl;
+                shortUrlLink.textContent = shortUrl;
+                resultBox.classList.remove('hidden');
+            } catch (error) {
+                errorText.textContent = 'Не удалось сократить ссылку. Проверь адрес сервера и CORS.';
+                errorText.classList.remove('hidden');
+                console.error(error);
+            } finally {
+                shortenBtn.disabled = false;
+                shortenBtn.textContent = 'Сократить';
+            }
+        });
+
+        copyBtn.addEventListener('click', async () => {
+            await navigator.clipboard.writeText(shortUrlLink.textContent);
+            copyBtn.textContent = 'Скопировано!';
+            setTimeout(() => {
+                copyBtn.textContent = 'Копировать';
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
